@@ -1,0 +1,27 @@
+# Secrets
+.env
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+
+# Data (large or generated)
+data/raw/*/*
+data/processed/*
+data/inbox/*
+!data/**/.gitkeep
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and Docker volumes
+*.log
+pgdata/
+grafana_data/
