@@ -1,0 +1,6 @@
+PENDING = "pending"
+PROCESSING = "processing"
+DONE = "done"
+FAILED = "failed"
+
+ALL_STATUSES = (PENDING, PROCESSING, DONE, FAILED)
