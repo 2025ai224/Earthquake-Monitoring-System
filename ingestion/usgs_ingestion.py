@@ -1,0 +1,28 @@
+import json
+
+from config import get_settings
+from ingestion.http_client import fetch_raw
+from staging.batch_manager import create_batch
+
+
+def ingest_usgs():
+    """
+    Download the USGS earthquake feed and save it, untouched, in raw staging.
+    Returns the batch_id.
+    """
+
+    settings = get_settings()
+
+    # Step 1: Download the original data
+    content = fetch_raw(settings.usgs_url)
+
+    # Step 2: Count the earthquakes (only to store the number, the data is not changed)
+    data = json.loads(content)
+    earthquake_count = len(data.get("features", []))
+
+    # Step 3: Save the raw file and add a "pending" batch
+    batch_id = create_batch("usgs", content, "json", earthquake_count)
+
+    print(f"USGS: {earthquake_count} earthquakes saved in batch {batch_id}")
+
+    return batch_id
