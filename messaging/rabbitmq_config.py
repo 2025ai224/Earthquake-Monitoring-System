@@ -24,7 +24,7 @@ def connect_rabbitmq():
     for attempt in range(3):
         try:
             return pika.BlockingConnection(parameters)
-        except pika.exceptions.AMQPConnectionError:
+        except (pika.exceptions.AMQPConnectionError, OSError):
             if attempt == 2:
                 raise
             print(f"RabbitMQ not ready, trying again (attempt {attempt + 1}/3)")
