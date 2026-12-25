@@ -1,0 +1,214 @@
+# Settings shared by every Python service. Inside Docker, the other services
+# are found by their service name (postgres, rabbitmq, redis, backend).
+x-app-environment: &app-environment
+  POSTGRES_HOST: postgres
+  POSTGRES_DB: ${POSTGRES_DB:-earthquakes}
+  POSTGRES_USER: ${POSTGRES_USER:-quake_user}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USER: ${RABBITMQ_USER:-quake_user}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-change_me}
+  REDIS_HOST: redis
+  MAX_RETRIES: ${MAX_RETRIES:-3}
+  PUSHGATEWAY_URL: pushgateway:9091
+  PROMETHEUS_URL: http://prometheus:9090
+  GRAFANA_URL: http://grafana:3000
+  WORKER_COUNT: ${WORKER_COUNT:-3}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-earthquakes}
+      POSTGRES_USER: ${POSTGRES_USER:-quake_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-quake_user} -d ${POSTGRES_DB:-earthquakes}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 512m
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-quake_user}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-change_me}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 1g
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 128m
+
+  # The API. This is the only service that builds the image; the others reuse it.
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: earthquake-monitoring-app
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *app-environment
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 256m
+
+  # Identical workers. All of them read from the same RabbitMQ queue.
+  worker:
+    image: earthquake-monitoring-app
+    pull_policy: never
+    command: ["python", "-m", "workers.worker"]
+    # init passes the stop signal on, so "docker compose stop worker" works at once
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *app-environment
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      # The API prepares the tables, so the workers wait for it
+      backend:
+        condition: service_healthy
+    deploy:
+      replicas: ${WORKER_COUNT:-3}
+    restart: unless-stopped
+    mem_limit: 256m
+
+  # Fetches USGS, EMSC and the CSV inbox. One cycle runs at the start, then cron
+  # runs the same file every few minutes. (cron does not see the environment of the
+  # container, so it is written to /etc/environment first. $$ is a normal $ for the shell.)
+  ingestor:
+    image: earthquake-monitoring-app
+    pull_policy: never
+    init: true
+    command:
+      - sh
+      - -c
+      - |
+        printenv > /etc/environment
+        echo "*/$$INGEST_INTERVAL_MINUTES * * * * root cd /app && /usr/local/bin/python -m ingestion.scheduler > /proc/1/fd/1 2>&1" > /etc/cron.d/ingestor
+        python -m ingestion.scheduler
+        cron -f
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *app-environment
+      INGEST_INTERVAL_MINUTES: ${INGEST_INTERVAL_MINUTES:-5}
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 256m
+
+  dashboard:
+    image: earthquake-monitoring-app
+    pull_policy: never
+    command: ["python", "-m", "streamlit", "run", "dashboard/app.py", "--server.address", "0.0.0.0", "--server.port", "8501", "--server.headless", "true"]
+    environment:
+      API_URL: http://backend:8000
+      WORKER_COUNT: ${WORKER_COUNT:-3}
+      MAX_RETRIES: ${MAX_RETRIES:-3}
+      INGEST_INTERVAL_MINUTES: ${INGEST_INTERVAL_MINUTES:-5}
+    ports:
+      - "8501:8501"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 512m
+
+  # Reads the numbers from the workers, the API and the Pushgateway
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    restart: unless-stopped
+    mem_limit: 256m
+
+  # The ingestor is short-lived, so it pushes its result here and Prometheus reads it from here
+  pushgateway:
+    image: prom/pushgateway:latest
+    ports:
+      - "9091:9091"
+    restart: unless-stopped
+    mem_limit: 64m
+
+  # Health dashboard, loaded automatically at startup (login: admin / admin)
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/pipeline.json
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    mem_limit: 256m
+
+volumes:
+  pgdata:
+  rabbitmqdata:
