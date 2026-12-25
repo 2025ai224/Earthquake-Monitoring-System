@@ -3,9 +3,16 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Find the main project folder
+project_folder = Path(__file__).resolve().parent
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=project_folder / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
     # Data sources
     usgs_url: str = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson"
@@ -13,9 +20,6 @@ class Settings(BaseSettings):
     emsc_limit: int = 100
     request_timeout: int = 15
     ingest_interval_minutes: int = 5
-
-    # Folders
-    data_dir: Path = Path("data")
 
     # PostgreSQL
     postgres_host: str = "localhost"
@@ -37,6 +41,14 @@ class Settings(BaseSettings):
     redis_port: int = 6379
     redis_channel: str = "earthquake_updates"
 
+    # FastAPI (the dashboard reads the earthquakes from here)
+    api_url: str = "http://localhost:8000"
+
+    # Monitoring
+    pushgateway_url: str = "localhost:9091"
+    prometheus_url: str = "http://localhost:9090"
+    grafana_url: str = "http://localhost:3000"
+
     # Workers
     worker_count: int = 3
 
@@ -46,12 +58,20 @@ class Settings(BaseSettings):
     match_magnitude: float = 0.5
 
     @property
-    def raw_dir(self) -> Path:
-        return self.data_dir / "raw"
+    def raw_folder(self) -> Path:
+        return project_folder / "data" / "raw"
 
     @property
-    def inbox_dir(self) -> Path:
-        return self.data_dir / "inbox"
+    def inbox_folder(self) -> Path:
+        return project_folder / "data" / "inbox"
+
+    @property
+    def processed_folder(self) -> Path:
+        return project_folder / "data" / "processed"
+
+    @property
+    def demo_file(self) -> Path:
+        return project_folder / "data" / "demo" / "all_month.csv"
 
     @property
     def database_url(self) -> str:
