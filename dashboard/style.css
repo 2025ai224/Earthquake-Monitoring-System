@@ -1,0 +1,141 @@
+/* Dark page with two glows and a thin grid */
+.stApp {
+  background:
+    linear-gradient(rgba(190, 170, 240, 0.05) 1px, transparent 1px) 0 0 / 60px 60px,
+    linear-gradient(90deg, rgba(190, 170, 240, 0.05) 1px, transparent 1px) 0 0 / 60px 60px,
+    radial-gradient(circle at 0% 12%, rgba(104, 72, 200, 0.42), transparent 28%),
+    radial-gradient(circle at 100% 88%, rgba(220, 80, 130, 0.28), transparent 32%),
+    #140E26;
+  background-attachment: fixed;
+}
+[data-testid="stHeader"] { background: transparent; }
+.block-container { max-width: 1210px; padding-top: 2rem; padding-bottom: 4rem; }
+
+/* Welcome page */
+.welcome { text-align: center; position: relative; padding-top: 4px; }
+.logo { position: relative; width: 136px; height: 136px; margin: 0 auto 22px; }
+.logo .ring { position: absolute; inset: 0; border-radius: 50%; border: 3px solid transparent; }
+.logo .outer { border-top-color: #C4A7FF; border-right-color: #FF8FA6; animation: turn 7s linear infinite; }
+.logo .inner { inset: 15px; border-top-color: #C4A7FF; border-left-color: #FF8FA6; animation: turn 5s linear infinite reverse; }
+.logo .center {
+  position: absolute; inset: 30px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle, #5B41A0, #22153F);
+  box-shadow: 0 0 34px rgba(196, 167, 255, 0.4);
+  font: 700 1.5rem "Space Grotesk", sans-serif; color: #FFFFFF;
+}
+.chip {
+  display: inline-block; padding: 8px 22px; border-radius: 99px;
+  border: 1px solid #6E55AE; background: rgba(92, 66, 170, 0.25);
+  color: #DCCBFF; font-weight: 600; letter-spacing: 0.17em; font-size: 0.95rem;
+}
+.welcome-to { font: 500 1.8rem "Space Grotesk", sans-serif; color: #B0A6CC; margin-top: 26px; }
+.big-name {
+  font: 700 clamp(3rem, 9vw, 6.6rem)/1.08 "Space Grotesk", sans-serif;
+  letter-spacing: -0.02em; color: #FFFFFF; text-shadow: 0 0 34px rgba(255, 255, 255, 0.28);
+}
+.big-name span { color: #C4A7FF; text-shadow: 0 0 34px rgba(196, 167, 255, 0.4); }
+.tagline {
+  font: 500 1.7rem "Space Grotesk", sans-serif; margin-top: 12px;
+  background: linear-gradient(90deg, #D4BEFF, #FF8FA6);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.typing {
+  display: inline-block; overflow: hidden; white-space: nowrap;
+  font-family: "Courier New", monospace; font-size: 1.2rem; color: #A8E6D0;
+  margin: 22px 0; width: 35ch; max-width: 100%; animation: typing 2.4s steps(35);
+}
+.names { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 12px 0 34px; }
+.names span {
+  padding: 9px 18px; border-radius: 99px; font-weight: 600;
+  background: rgba(36, 27, 66, 0.85); border: 1px solid #4A3C7A;
+}
+.dot { position: absolute; border-radius: 50%; animation: float 7s ease-in-out infinite alternate; }
+
+/* Top bar */
+.brand { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.brand i { width: 15px; height: 15px; border-radius: 50%; background: #C4A7FF; }
+.brand b { font: 700 1.65rem "Space Grotesk", sans-serif; color: #FFFFFF; }
+.brand small { font: 500 1rem "Space Grotesk", sans-serif; color: #B0A6CC; }
+.st-key-nav button { border-radius: 99px; border: 1px solid transparent; background: transparent; min-height: 48px; }
+.st-key-nav button p { font-weight: 600; white-space: nowrap; }
+.st-key-nav button:hover { border-color: #6E55AE; color: #FFFFFF; }
+.st-key-nav button[kind="primary"] {
+  background: linear-gradient(90deg, #4A3585, #6B2F55); border-color: #A98CEB;
+  box-shadow: 0 0 20px rgba(196, 167, 255, 0.2); color: #FFFFFF;
+}
+.stApp .st-key-nav button[kind="primary"],
+.stApp .st-key-nav button[kind="primary"]:hover { color: #FFFFFF; }
+.viva {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 14px;
+  padding: 13px 22px; border-radius: 99px; border: 1px solid #3E9C80;
+  background: rgba(28, 21, 52, 0.88); box-shadow: 0 0 22px rgba(110, 231, 168, 0.16);
+}
+.viva i { width: 12px; height: 12px; border-radius: 50%; background: #6EE7A8; animation: blink 1.6s infinite alternate; }
+.viva em { font-style: normal; font-weight: 700; letter-spacing: 0.14em; font-size: 0.88rem; color: #6EE7A8; }
+.viva b { font-size: 1.15rem; color: #FFFFFF; }
+.viva small { font-size: 1rem; color: #B0A6CC; }
+.line { height: 1px; background: linear-gradient(90deg, transparent, #5A4A8C, transparent); margin: 8px 0 14px; }
+
+/* Main buttons */
+.stApp button[kind="primary"] { font-weight: 700; color: #1C1036; }
+.stApp button[kind="primary"]:hover { color: #1C1036; filter: brightness(1.08); }
+.stApp [data-testid="stMain"] div:not(.st-key-nav *) > button[kind="primary"] {
+  background: linear-gradient(110deg, #C4A7FF, #FF8FA6); border: 0; border-radius: 14px; min-height: 48px;
+}
+
+/* Cards */
+.hero {
+  padding: 52px 44px 46px; border-radius: 26px; border: 1px solid #43366E;
+  background: linear-gradient(115deg, rgba(72, 50, 150, 0.75), rgba(40, 30, 78, 0.88) 45%, rgba(112, 40, 82, 0.75));
+}
+.hero h1 {
+  font: 700 clamp(2.2rem, 5vw, 3.2rem)/1.15 "Source Sans", sans-serif; margin: 34px 0 22px; padding: 0;
+  color: #F7F2FF;
+}
+.hero p { font-size: 1.32rem; color: #D9D1EC; margin: 0; max-width: 46em; }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.card { padding: 26px 24px; border-radius: 22px; border: 1px solid #382C60; background: rgba(30, 23, 56, 0.88); }
+.card em { font-style: normal; font-weight: 700; letter-spacing: 0.1em; font-size: 0.98rem; color: #C4A7FF; }
+.card b { display: block; font: 700 2.4rem/1.2 "Space Grotesk", sans-serif; color: #FFFFFF; margin: 12px 0 8px; }
+.card span { font-size: 1.1rem; color: #B0A6CC; }
+
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes blink { from { opacity: 0.35; } to { opacity: 1; } }
+@keyframes float { from { transform: translateY(-14px); } to { transform: translateY(18px); } }
+@keyframes typing { from { width: 0; } }
+
+/* Stop movement for people who turned animations off */
+@media (prefers-reduced-motion: reduce) {
+  .ring, .dot, .typing, .viva i { animation: none !important; }
+}
+
+/* Tablets and phones */
+@media (max-width: 900px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) {
+  .cards { grid-template-columns: 1fr; }
+  .hero { padding: 30px 22px; }
+  .brand { flex-wrap: wrap; }
+  .tagline, .welcome-to { font-size: 1.25rem; }
+  .typing { font-size: 0.95rem; }
+}
+
+/* Seismograph line: every spike is one real earthquake */
+.trace img { display: block; width: 100%; height: 120px; }
+.trace p { font-size: 1rem; color: #B0A6CC; margin: 4px 0 0; }
+
+/* Containers: one box for each */
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.box { padding: 14px 16px; border-radius: 14px; border: 1px solid #382C60; background: rgba(30, 23, 56, 0.88); }
+.box b { font: 700 1.12rem "Space Grotesk", sans-serif; color: #FFFFFF; }
+.box i { float: right; font-style: normal; font-weight: 700; font-size: 0.95rem; }
+.box span { display: block; font-size: 0.98rem; color: #B0A6CC; margin-top: 4px; }
+.box.up { border-left: 5px solid #58D6A3; }
+.box.up i { color: #58D6A3; }
+.box.down { border-left: 5px solid #FF6B6B; background: rgba(82, 20, 40, 0.6); }
+.box.down i { color: #FF9B9B; }
+.box.unknown { border-left: 5px solid #8579A8; }
+.box.unknown i { color: #B0A6CC; }
+.say { padding: 14px 18px; border-left: 4px solid #C4A7FF; background: rgba(60, 45, 110, 0.4); border-radius: 0 12px 12px 0; font-size: 1.08rem; }
+@media (max-width: 900px) { .flow { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .flow { grid-template-columns: 1fr; } }

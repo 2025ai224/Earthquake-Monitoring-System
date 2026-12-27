@@ -1,0 +1,22 @@
+[server]
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "dark"
+primaryColor = "#C4A7FF"
+backgroundColor = "#140E26"
+secondaryBackgroundColor = "#221A3D"
+textColor = "#F1EDFB"
+borderColor = "#43366E"
+headingFont = "Space Grotesk, sans-serif"
+
+[[theme.fontFaces]]
+family = "Space Grotesk"
+url = "app/static/space-grotesk.woff2"
+weight = "300 700"
