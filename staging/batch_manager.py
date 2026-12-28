@@ -1,10 +1,12 @@
 import time
 
+import psycopg
+
 from config import get_settings
 from database.connection import get_connection
 from staging import batch_status
 
-columns = "batch_id, source, raw_path, status, record_count, attempts, error, created_at, updated_at"
+columns = "batch_id, source, raw_path, status, record_count, attempts, error, worker, created_at, started_at, updated_at"
 
 
 def row_to_dict(row):
@@ -33,19 +35,39 @@ def save_raw_file(source, batch_id, content, extension):
     return file_path
 
 
-def create_batch(source, content, extension, record_count=None):
-    """Save the raw file, add a 'pending' row to the batches table, return the batch_id."""
-    batch_id = new_batch_id(source)
-    file_path = save_raw_file(source, batch_id, content, extension)
-
+def register_batch(batch):
+    """Add a 'pending' row to the batches table. Nothing happens if the row already exists."""
     with get_connection() as conn:
         conn.execute(
-            "INSERT INTO batches (batch_id, source, raw_path, record_count) VALUES (%s, %s, %s, %s)",
-            (batch_id, source, str(file_path), record_count),
+            "INSERT INTO batches (batch_id, source, raw_path, record_count) VALUES (%s, %s, %s, %s) "
+            "ON CONFLICT (batch_id) DO NOTHING",
+            (batch["batch_id"], batch["source"], batch["raw_path"], batch["record_count"]),
         )
 
-    print(f"Created batch {batch_id} ({record_count} records)")
-    return batch_id
+
+def create_batch(source, content, extension, record_count=None, batch_id=None):
+    """
+    Save the raw file and add a 'pending' row to the batches table. Returns the batch.
+    If PostgreSQL is down, the raw file is still saved and the batch still goes to the
+    queue. The worker adds the missing row when the database is back.
+    """
+    batch_id = batch_id or new_batch_id(source)
+    file_path = save_raw_file(source, batch_id, content, extension)
+
+    batch = {
+        "batch_id": batch_id,
+        "source": source,
+        "raw_path": str(file_path),
+        "record_count": record_count,
+    }
+
+    try:
+        register_batch(batch)
+        print(f"Created batch {batch_id} ({record_count} records)")
+    except psycopg.OperationalError:
+        print(f"Database not available. Batch {batch_id} is saved on disk and will go to the queue")
+
+    return batch
 
 
 def get_batch(batch_id):
@@ -56,14 +78,15 @@ def get_batch(batch_id):
     return row_to_dict(row) if row else None
 
 
-def start_processing(batch_id):
+def start_processing(batch_id, worker=None):
     """Set status to 'processing' and return the raw file path.
     Returns None if the batch is already done (a repeated message is then simply ignored)."""
     with get_connection() as conn:
         row = conn.execute(
-            "UPDATE batches SET status = %s, attempts = attempts + 1, updated_at = now() "
+            "UPDATE batches SET status = %s, attempts = attempts + 1, worker = %s, "
+            "started_at = now(), updated_at = now() "
             "WHERE batch_id = %s AND status <> %s RETURNING raw_path",
-            (batch_status.PROCESSING, batch_id, batch_status.DONE),
+            (batch_status.PROCESSING, worker, batch_id, batch_status.DONE),
         ).fetchone()
     return row[0] if row else None
 
@@ -98,6 +121,11 @@ def list_batches(status=None, limit=100):
     with get_connection() as conn:
         rows = conn.execute(sql, parameters).fetchall()
     return [row_to_dict(row) for row in rows]
+
+
+def last_done_batch():
+    done_batches = list_batches(status=batch_status.DONE, limit=1)
+    return done_batches[0] if done_batches else None
 
 
 def status_counts():

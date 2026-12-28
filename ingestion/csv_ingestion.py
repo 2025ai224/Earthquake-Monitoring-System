@@ -7,13 +7,13 @@ from staging.batch_manager import create_batch
 def ingest_csv_inbox():
     """
     Save every new CSV file from the inbox folder, untouched, in raw staging.
-    Returns a list of batch_ids.
+    Returns a list of batches.
     """
 
     inbox_folder = get_settings().inbox_folder
     done_folder = inbox_folder / "ingested"
 
-    batch_ids = []
+    batches = []
 
     # Process one CSV file at a time
     for file_path in sorted(inbox_folder.glob("*.csv")):
@@ -33,13 +33,13 @@ def ingest_csv_inbox():
             continue
 
         # Save the raw file and add a "pending" batch
-        batch_id = create_batch("csv", content, "csv", row_count)
-        batch_ids.append(batch_id)
+        batch = create_batch("csv", content, "csv", row_count)
+        batches.append(batch)
 
-        print(f"CSV: {row_count} rows from {file_path.name} saved in batch {batch_id}")
+        print(f"CSV: {row_count} rows from {file_path.name} saved in batch {batch['batch_id']}")
 
         # Move the file so it is not ingested again
         done_folder.mkdir(exist_ok=True)
         file_path.replace(done_folder / file_path.name)
 
-    return batch_ids
+    return batches

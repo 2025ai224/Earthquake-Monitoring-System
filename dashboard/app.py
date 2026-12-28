@@ -64,12 +64,12 @@ def seismograph():
 
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 100" preserveAspectRatio="none">'
-        f'<path d="{" ".join(points)}" fill="none" stroke="#FF8FA6" stroke-width="2"/></svg>'
+        f'<path d="{" ".join(points)}" fill="none" stroke="#C22A1E" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'
     )
 
     # Streamlit removes svg tags from HTML, so the drawing is given to an img tag
     return (
-        f'<div class="trace"><img src="data:image/svg+xml,{quote(svg)}" alt="Seismograph line">'
+        f'<div class="recorder"><div class="roll"><img src="data:image/svg+xml,{quote(svg)}" alt="Seismograph line"></div>'
         f"<p>{escape(text)}</p></div>"
     )
 
@@ -81,15 +81,14 @@ def show_welcome():
     st.html(f'''
     <div class="welcome">
       <div class="logo">
-        <div class="ring outer"></div><div class="ring inner"></div>
+        <div class="dial"></div><div class="needle"></div>
         <div class="center">EQ</div>
       </div>
-      <div class="chip">DATA ENGINEERING PROJECT</div>
       <div class="welcome-to">Welcome to</div>
-      <div class="big-name">Earthquake<span>Watch</span></div>
+      <div class="big-name">EarthquakeWatch</div>
       <div class="tagline">Earthquake Monitoring System</div>
       {seismograph()}
-      <div class="names" style="margin-top:22px">{names}</div>
+      <div class="names">{names}</div>
     </div>''')
 
     _, middle, _ = st.columns([1, 1.3, 1])
@@ -125,11 +124,11 @@ def show_top_bar():
     left, right = st.columns([3.2, 1], vertical_alignment="center")
 
     left.html(
-        '<div class="viva"><i></i><em>VIVA IN PROGRESS</em>'
+        '<div class="viva"><i></i><em>Viva in progress</em>'
         f"<b>{state.student}</b><small>{STUDENTS[state.student]}</small></div>"
     )
     right.button(
-        "Switch student", type="primary", width="stretch",
+        "Switch student", width="stretch",
         on_click=choose_student, args=[None]
     )
 
@@ -137,8 +136,12 @@ def show_top_bar():
 
 
 def card(label, value, note):
+
+    # Every digit gets its own wheel, like in an old counter
+    wheels = "".join(f"<s>{digit}</s>" for digit in str(value))
+
     return (
-        f'<div class="card"><em>{label}</em><b>{value}</b>'
+        f'<div class="card"><em>{label}</em><b>{wheels}</b>'
         f"<span>{note}</span></div>"
     )
 
@@ -147,7 +150,7 @@ def show_home():
 
     st.html(f'''
     <div class="hero">
-      <h1 style="margin-top:0">Earthquakes from two agencies, cleaned by a team of workers, live on one page</h1>
+      <h1>Earthquakes from two agencies, cleaned by a team of workers, live on one page</h1>
       <p>Python containers fetch the data, RabbitMQ shares the work, PostgreSQL keeps it,
       and Prometheus and Grafana watch the whole system.</p>
       {seismograph()}
@@ -165,10 +168,10 @@ def show_home():
 
     st.html(
         '<div class="cards">'
-        + card("EARTHQUAKES", f"{statistics['total_earthquakes']:,}", "Saved in PostgreSQL, each one once")
-        + card("STRONGEST", statistics["maximum_magnitude"], "Highest magnitude in the database")
-        + card("WORKERS", workers if workers is not None else "?", f"Connected to RabbitMQ, {containers['workers_expected']} expected")
-        + card("BATCHES DONE", f"{status['done']:,}", f"{status['failed']} failed, {status['pending']} pending")
+        + card("Earthquakes", f"{statistics['total_earthquakes']:,}", "Saved in PostgreSQL, each one once")
+        + card("Strongest", statistics["maximum_magnitude"], "Highest magnitude in the database")
+        + card("Workers", workers if workers is not None else "?", f"Connected to RabbitMQ, {containers['workers_expected']} expected")
+        + card("Batches done", f"{status['done']:,}", f"{status['failed']} failed, {status['pending']} pending")
         + "</div>"
     )
 

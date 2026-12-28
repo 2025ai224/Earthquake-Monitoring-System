@@ -1,0 +1,32 @@
+groups:
+  - name: earthquake-pipeline
+    rules:
+      # Fewer workers are connected than WORKER_COUNT says
+      - alert: WorkerDown
+        expr: queue_consumers{queue="batches.raw"} < on() workers_expected
+        for: 30s
+        annotations:
+          summary: "One or more workers are missing"
+
+      - alert: QueueBacklog
+        expr: queue_messages{queue="batches.raw"} > 20
+        for: 1m
+        annotations:
+          summary: "More than 20 batches are waiting"
+
+      - alert: DeadLetterGrowing
+        expr: queue_messages{queue="batches.raw.dead"} > 0
+        for: 10s
+        annotations:
+          summary: "A batch failed 3 times and is in the dead-letter queue"
+
+      - alert: RabbitMQDown
+        expr: rabbitmq_up == 0
+        for: 30s
+        annotations:
+          summary: "RabbitMQ is not answering"
+
+      - alert: IngestorStale
+        expr: time() - ingest_last_run_timestamp > 900
+        annotations:
+          summary: "The ingestor has not reported for 15 minutes"

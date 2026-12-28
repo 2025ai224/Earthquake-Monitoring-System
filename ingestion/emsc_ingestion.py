@@ -8,7 +8,7 @@ from staging.batch_manager import create_batch
 def ingest_emsc():
     """
     Download the newest EMSC earthquakes and save them, untouched, in raw staging.
-    Returns the batch_id.
+    Returns the batch.
     """
 
     settings = get_settings()
@@ -28,8 +28,8 @@ def ingest_emsc():
     earthquake_count = len(data.get("features", []))
 
     # Step 3: Save the raw file and add a "pending" batch
-    batch_id = create_batch("emsc", content, "json", earthquake_count)
+    batch = create_batch("emsc", content, "json", earthquake_count)
 
-    print(f"EMSC: {earthquake_count} earthquakes saved in batch {batch_id}")
+    print(f"EMSC: {earthquake_count} earthquakes saved in batch {batch['batch_id']}")
 
-    return batch_id
+    return batch

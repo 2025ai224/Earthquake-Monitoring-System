@@ -12,6 +12,10 @@ CREATE TABLE IF NOT EXISTS batches (
     updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Which worker took the batch, and when (added later, so an old database gets them too)
+ALTER TABLE batches ADD COLUMN IF NOT EXISTS worker TEXT;
+ALTER TABLE batches ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ;
+
 CREATE INDEX IF NOT EXISTS idx_batches_status ON batches (status);
 
 
